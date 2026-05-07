@@ -13,11 +13,17 @@ export const RootSchema = z.object({
     .describe(
       "Image shown inside the dragged card, inside /public/pairs (e.g. 'room-1-drag.png')",
     ),
+  preDragDelayMs: z
+    .number()
+    .min(0)
+    .describe(
+      "How long the still image is shown alone before the drag animation starts (ms)",
+    ),
   imageDurationMs: z
     .number()
     .min(500)
     .describe(
-      "Duration of the image-with-drag phase in ms. The drop happens at this moment.",
+      "Total duration from start to the drop moment in ms (must be > preDragDelayMs)",
     ),
   videoDurationMs: z
     .number()
@@ -41,6 +47,7 @@ export const defaultRootProps: RootProps = {
   image: "pairs/room-1.jpg",
   video: "pairs/room-1.mp4",
   dragImage: "pairs/room-1-drag.png",
+  preDragDelayMs: 300,
   imageDurationMs: 1150,
   videoDurationMs: 3000,
   dropOverlayAsset: "asset-drop-overlay.png",

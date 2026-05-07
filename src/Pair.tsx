@@ -24,6 +24,7 @@ export type PairProps = {
   image: string;
   video: string;
   dragImage: string;
+  preDragDelayMs: number;
   imageDurationMs: number;
   videoDurationMs: number;
   dropOverlayAsset: string;
@@ -32,7 +33,6 @@ export type PairProps = {
   clickBurstAsset: string;
 };
 
-const DRAG_LEAD_MS = 850;
 const DRAG_REACH_AHEAD_MS = 150;
 const DROP_FADE_MS = 150;
 const VIDEO_FADE_IN_MS = 100;
@@ -45,6 +45,7 @@ export const Pair: React.FC<PairProps> = ({
   image,
   video,
   dragImage,
+  preDragDelayMs,
   imageDurationMs,
   videoDurationMs,
   dropOverlayAsset,
@@ -57,7 +58,7 @@ export const Pair: React.FC<PairProps> = ({
   const ms = (frame / fps) * 1000;
 
   const T_drop = imageDurationMs;
-  const T_appear = Math.max(0, T_drop - DRAG_LEAD_MS);
+  const T_appear = Math.min(Math.max(0, preDragDelayMs), T_drop);
   const T_reach = Math.max(T_appear, T_drop - DRAG_REACH_AHEAD_MS);
   const T_dropEnd = T_drop + DROP_FADE_MS;
   const T_cursorExitEnd = T_dropEnd + CURSOR_EXIT_MS;
