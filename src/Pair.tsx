@@ -1,15 +1,20 @@
 import React from "react";
 import {
   AbsoluteFill,
+  Audio,
   Easing,
   Img,
   OffthreadVideo,
   Sequence,
   interpolate,
+  staticFile,
   useCurrentFrame,
   useVideoConfig,
 } from "remotion";
 import { resolveAsset } from "./schema";
+
+const SFX_MOUSE_CLICK = "assets/mouse-click.mp4";
+const SFX_DRAG_COMPLETE = "assets/drag-complete.mp4";
 
 const EASE = Easing.bezier(0.42, 0, 0.58, 1);
 
@@ -121,6 +126,10 @@ export const Pair: React.FC<PairProps> = ({
   const videoStartFrame = Math.round((T_drop / 1000) * fps);
   const videoDurationFrames = Math.round((videoDurationMs / 1000) * fps);
 
+  // Sound-effect frame markers. Mouse-click plays 100ms before the drag appears.
+  const clickSfxStart = Math.max(0, Math.round(((T_appear - 100) / 1000) * fps));
+  const dropSfxStart = Math.round((T_drop / 1000) * fps);
+
   // Made-from starts fading in at the same moment the drag begins to fade out (T_drop).
   const madeFromOpacity = ip(
     ms,
@@ -137,6 +146,14 @@ export const Pair: React.FC<PairProps> = ({
           style={{ width: "100%", height: "100%", objectFit: "cover" }}
         />
       </AbsoluteFill>
+
+      {/* Sound effects — mouse-click when the drag appears, drag-complete at the drop. */}
+      <Sequence from={clickSfxStart}>
+        <Audio src={staticFile(SFX_MOUSE_CLICK)} />
+      </Sequence>
+      <Sequence from={dropSfxStart}>
+        <Audio src={staticFile(SFX_DRAG_COMPLETE)} />
+      </Sequence>
 
       {/* Video — Sequence delays it so playback starts at the drop moment. */}
       <Sequence from={videoStartFrame} durationInFrames={videoDurationFrames}>
