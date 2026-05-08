@@ -24,7 +24,6 @@ export type PairProps = {
   image: string;
   video: string;
   dragImage: string;
-  preDragDelayMs: number;
   imageDurationMs: number;
   videoDurationMs: number;
   dropOverlayAsset: string;
@@ -33,7 +32,9 @@ export type PairProps = {
   clickBurstAsset: string;
 };
 
-const DRAG_REACH_AHEAD_MS = 150;
+// Fixed drag-motion timings (do NOT scale with imageDurationMs).
+const DRAG_TRAVEL_MS = 700; // bottom-right → centre
+const DRAG_HOLD_MS = 150; // pause at centre before the drop
 const DROP_FADE_MS = 150;
 const VIDEO_FADE_IN_MS = 100;
 const CURSOR_EXIT_MS = 200;
@@ -45,7 +46,6 @@ export const Pair: React.FC<PairProps> = ({
   image,
   video,
   dragImage,
-  preDragDelayMs,
   imageDurationMs,
   videoDurationMs,
   dropOverlayAsset,
@@ -58,8 +58,10 @@ export const Pair: React.FC<PairProps> = ({
   const ms = (frame / fps) * 1000;
 
   const T_drop = imageDurationMs;
-  const T_appear = Math.min(Math.max(0, preDragDelayMs), T_drop);
-  const T_reach = Math.max(T_appear, T_drop - DRAG_REACH_AHEAD_MS);
+  // Drag motion has a fixed total length; it always lands at T_drop.
+  // If imageDurationMs < drag length, T_appear is clamped to 0 (drag may start mid-flight).
+  const T_appear = Math.max(0, T_drop - (DRAG_TRAVEL_MS + DRAG_HOLD_MS));
+  const T_reach = Math.max(T_appear, T_drop - DRAG_HOLD_MS);
   const T_dropEnd = T_drop + DROP_FADE_MS;
   const T_cursorExitEnd = T_dropEnd + CURSOR_EXIT_MS;
   const T_videoEnd = T_drop + videoDurationMs;
@@ -69,10 +71,13 @@ export const Pair: React.FC<PairProps> = ({
   );
 
   // Geometry — based on shorter side so it scales for 16:9, 9:16 and 1:1.
+  // For non-portrait formats (1:1 and 16:9) the drag elements look oversized,
+  // so shrink them.
   const minSide = Math.min(width, height);
-  const cardSize = minSide * 0.42;
+  const dragScale = height > width ? 1 : 0.75;
+  const cardSize = minSide * 0.42 * dragScale;
   const cardRadius = cardSize * 0.1;
-  const cursorSize = minSide * 0.17;
+  const cursorSize = minSide * 0.17 * dragScale;
   const burstSize = cursorSize * 1;
 
   const startCardX = width - cardSize * 0.45;
@@ -104,24 +109,22 @@ export const Pair: React.FC<PairProps> = ({
 
   const cursorAppearOpacity = ip(ms, [T_appear, T_appear + 100], [0, 1]);
   const cursorExitProgress = ip(ms, [T_dropEnd, T_cursorExitEnd], [0, 1]);
-  const exitDx = minSide * 0.35 * cursorExitProgress;
-  const exitDy = minSide * 0.35 * cursorExitProgress;
   const cursorBaseX = cardX + cursorOffset;
   const cursorBaseY = cardY + cursorOffset;
-  const cursorX = cursorBaseX + exitDx;
-  const cursorY = cursorBaseY + exitDy;
+  // Exit fully off-frame to the bottom-right (independent of dragScale / aspect).
+  const exitTargetX = width + cursorSize;
+  const exitTargetY = height + cursorSize;
+  const cursorX = cursorBaseX + (exitTargetX - cursorBaseX) * cursorExitProgress;
+  const cursorY = cursorBaseY + (exitTargetY - cursorBaseY) * cursorExitProgress;
 
   const videoOpacity = ip(ms, [T_drop, T_drop + VIDEO_FADE_IN_MS], [0, 1]);
   const videoStartFrame = Math.round((T_drop / 1000) * fps);
   const videoDurationFrames = Math.round((videoDurationMs / 1000) * fps);
 
-  const madeFromOpacity = Math.min(
-    ip(ms, [T_dropEnd, T_dropEnd + MADE_FROM_FADE_IN_MS], [0, 1]),
-    ip(
-      ms,
-      [T_madeFromFadeOutStart, T_madeFromFadeOutStart + MADE_FROM_FADE_OUT_MS],
-      [1, 0]
-    )
+  const madeFromOpacity = ip(
+    ms,
+    [T_dropEnd, T_dropEnd + MADE_FROM_FADE_IN_MS],
+    [0, 1],
   );
 
   return (
