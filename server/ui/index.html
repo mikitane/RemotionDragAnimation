@@ -27,20 +27,40 @@
   @media (max-width: 640px) { .grid-uploads { grid-template-columns: 1fr; } }
 
   .upload {
+    position: relative;
     background: var(--panel);
     border: 1.5px dashed var(--line);
     border-radius: 14px;
-    padding: 24px 16px;
+    padding: 16px;
     text-align: center;
     cursor: pointer;
     transition: border-color .15s, background .15s;
     user-select: none;
+    min-height: 160px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    overflow: hidden;
   }
   .upload:hover { border-color: var(--accent); }
+  .upload.dragover { border-color: var(--accent); background: #14223a; }
   .upload.has-file { border-style: solid; border-color: var(--ok); background: #142117; }
   .upload .label { font-weight: 600; font-size: 14px; }
-  .upload .hint { color: var(--muted); font-size: 12px; margin-top: 4px; word-break: break-all; }
+  .upload .hint { color: var(--muted); font-size: 12px; word-break: break-all; }
   .upload input { display: none; }
+  .upload .preview { width: 100%; max-height: 120px; margin-top: 6px; border-radius: 8px; object-fit: contain; background: #0a0c10; display: none; }
+  .upload.has-file .preview { display: block; }
+  .upload .clear {
+    position: absolute; top: 6px; right: 6px;
+    width: 22px; height: 22px; line-height: 20px; text-align: center;
+    border-radius: 50%; background: rgba(0,0,0,.6); color: #fff;
+    font-size: 14px; cursor: pointer; display: none;
+    border: 1px solid rgba(255,255,255,.15);
+  }
+  .upload.has-file .clear { display: block; }
+  .upload.has-file .clear:hover { background: rgba(0,0,0,.85); }
 
   fieldset { border: 1px solid var(--line); border-radius: 12px; padding: 16px; margin: 20px 0 0; background: var(--panel); }
   legend { padding: 0 6px; color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .5px; }
@@ -83,19 +103,25 @@
 
   <form id="form">
     <div class="grid-uploads">
-      <label class="upload" data-key="image">
+      <label class="upload" data-key="image" data-kind="image">
+        <span class="clear" title="Remove">×</span>
         <div class="label">Still image</div>
-        <div class="hint">Click to choose…</div>
+        <div class="hint">Click or drop a file here</div>
+        <img class="preview" alt="" />
         <input type="file" name="image" accept="image/*" required />
       </label>
-      <label class="upload" data-key="video">
+      <label class="upload" data-key="video" data-kind="video">
+        <span class="clear" title="Remove">×</span>
         <div class="label">Video</div>
-        <div class="hint">Click to choose…</div>
+        <div class="hint">Click or drop a file here</div>
+        <video class="preview" muted playsinline></video>
         <input type="file" name="video" accept="video/*" required />
       </label>
-      <label class="upload" data-key="dragImage">
+      <label class="upload" data-key="dragImage" data-kind="image">
+        <span class="clear" title="Remove">×</span>
         <div class="label">Drag image</div>
-        <div class="hint">Click to choose…</div>
+        <div class="hint">Click or drop a file here</div>
+        <img class="preview" alt="" />
         <input type="file" name="dragImage" accept="image/*" required />
       </label>
     </div>
@@ -130,19 +156,98 @@
 
 <script>
   const uploads = document.querySelectorAll(".upload");
+
+  const setFile = (el, file) => {
+    const input = el.querySelector("input[type=file]");
+    const hint = el.querySelector(".hint");
+    const preview = el.querySelector(".preview");
+    const kind = el.dataset.kind;
+
+    if (preview && preview.dataset.url) {
+      URL.revokeObjectURL(preview.dataset.url);
+      preview.dataset.url = "";
+    }
+
+    if (!file) {
+      input.value = "";
+      el.classList.remove("has-file");
+      hint.textContent = "Click or drop a file here";
+      if (preview) preview.removeAttribute("src");
+      return;
+    }
+
+    // Validate kind: images shouldn't accept videos and vice versa.
+    if (kind === "image" && !file.type.startsWith("image/")) {
+      hint.textContent = "Please choose an image file";
+      return;
+    }
+    if (kind === "video" && !file.type.startsWith("video/")) {
+      hint.textContent = "Please choose a video file";
+      return;
+    }
+
+    // Push the file into the input so it's submitted with the form.
+    const dt = new DataTransfer();
+    dt.items.add(file);
+    input.files = dt.files;
+
+    el.classList.add("has-file");
+    hint.textContent = file.name;
+    if (preview) {
+      const url = URL.createObjectURL(file);
+      preview.dataset.url = url;
+      preview.src = url;
+      if (kind === "video") {
+        preview.load();
+      }
+    }
+  };
+
   uploads.forEach((el) => {
     const input = el.querySelector("input[type=file]");
+    const clearBtn = el.querySelector(".clear");
+
     input.addEventListener("change", () => {
       const file = input.files && input.files[0];
-      if (file) {
-        el.classList.add("has-file");
-        el.querySelector(".hint").textContent = file.name;
-      } else {
-        el.classList.remove("has-file");
-        el.querySelector(".hint").textContent = "Click to choose…";
-      }
+      setFile(el, file || null);
+    });
+
+    if (clearBtn) {
+      clearBtn.addEventListener("click", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        setFile(el, null);
+      });
+    }
+
+    // Drag-and-drop
+    el.addEventListener("dragenter", (e) => {
+      e.preventDefault();
+      el.classList.add("dragover");
+    });
+    el.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      e.dataTransfer.dropEffect = "copy";
+      el.classList.add("dragover");
+    });
+    el.addEventListener("dragleave", (e) => {
+      // Only remove the highlight when actually leaving the box.
+      if (!el.contains(e.relatedTarget)) el.classList.remove("dragover");
+    });
+    el.addEventListener("drop", (e) => {
+      e.preventDefault();
+      el.classList.remove("dragover");
+      const file = e.dataTransfer.files && e.dataTransfer.files[0];
+      if (file) setFile(el, file);
     });
   });
+
+  // Avoid the browser opening a dropped file if the user misses the target.
+  ["dragover", "drop"].forEach((evt) =>
+    window.addEventListener(evt, (e) => {
+      if (!e.target.closest(".upload")) e.preventDefault();
+    }),
+  );
 
   const form = document.getElementById("form");
   const status = document.getElementById("status");
