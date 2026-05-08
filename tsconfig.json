@@ -12,5 +12,5 @@
     "noEmit": true,
     "allowSyntheticDefaultImports": true
   },
-  "include": ["src", "remotion.config.ts"]
+  "include": ["src", "server", "remotion.config.ts"]
 }

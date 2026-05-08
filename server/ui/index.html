@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Drag Video Maker</title>
+<style>
+  :root {
+    --bg: #0f1115;
+    --panel: #181b22;
+    --line: #2a2f3a;
+    --text: #e6e9ef;
+    --muted: #8a93a4;
+    --accent: #4f8cff;
+    --accent-hover: #3a78f0;
+    --ok: #22c55e;
+    --err: #ef4444;
+  }
+  * { box-sizing: border-box; }
+  html, body { background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 0; }
+  body { padding: 32px 16px; min-height: 100vh; }
+  main { max-width: 720px; margin: 0 auto; }
+  h1 { font-size: 22px; font-weight: 700; margin: 0 0 6px; }
+  p.lead { color: var(--muted); margin: 0 0 24px; font-size: 14px; }
+
+  .grid-uploads { display: grid; gap: 12px; grid-template-columns: 1fr 1fr 1fr; }
+  @media (max-width: 640px) { .grid-uploads { grid-template-columns: 1fr; } }
+
+  .upload {
+    background: var(--panel);
+    border: 1.5px dashed var(--line);
+    border-radius: 14px;
+    padding: 24px 16px;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color .15s, background .15s;
+    user-select: none;
+  }
+  .upload:hover { border-color: var(--accent); }
+  .upload.has-file { border-style: solid; border-color: var(--ok); background: #142117; }
+  .upload .label { font-weight: 600; font-size: 14px; }
+  .upload .hint { color: var(--muted); font-size: 12px; margin-top: 4px; word-break: break-all; }
+  .upload input { display: none; }
+
+  fieldset { border: 1px solid var(--line); border-radius: 12px; padding: 16px; margin: 20px 0 0; background: var(--panel); }
+  legend { padding: 0 6px; color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .5px; }
+  .row { display: grid; gap: 12px; grid-template-columns: 1fr 1fr 1fr; }
+  @media (max-width: 640px) { .row { grid-template-columns: 1fr; } }
+
+  label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  input[type=number], select {
+    width: 100%; padding: 10px 12px;
+    background: #0f1218; color: var(--text);
+    border: 1px solid var(--line); border-radius: 8px;
+    font-size: 14px;
+  }
+  input[type=number]:focus, select:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+
+  button.render {
+    width: 100%; margin-top: 18px; padding: 14px 18px;
+    background: var(--accent); color: #fff;
+    border: 0; border-radius: 10px;
+    font-size: 15px; font-weight: 600; cursor: pointer;
+    transition: background .15s;
+  }
+  button.render:hover { background: var(--accent-hover); }
+  button.render:disabled { opacity: .55; cursor: not-allowed; }
+
+  .status { margin-top: 16px; padding: 14px; border-radius: 10px; font-size: 14px; }
+  .status.info { background: #14223a; color: #a9c5ff; }
+  .status.error { background: #2a1414; color: #ffb4b4; white-space: pre-wrap; }
+  .status.success { background: #142117; color: #b6f4c5; }
+  .result { margin-top: 12px; }
+  .result video { width: 100%; max-height: 60vh; border-radius: 10px; background: black; }
+  .result a { display: inline-block; margin-top: 8px; color: var(--accent); text-decoration: none; font-weight: 600; }
+  .result a:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Drag Video Maker</h1>
+  <p class="lead">Upload a still, a video and the drag image, set durations, render.</p>
+
+  <form id="form">
+    <div class="grid-uploads">
+      <label class="upload" data-key="image">
+        <div class="label">Still image</div>
+        <div class="hint">Click to choose…</div>
+        <input type="file" name="image" accept="image/*" required />
+      </label>
+      <label class="upload" data-key="video">
+        <div class="label">Video</div>
+        <div class="hint">Click to choose…</div>
+        <input type="file" name="video" accept="video/*" required />
+      </label>
+      <label class="upload" data-key="dragImage">
+        <div class="label">Drag image</div>
+        <div class="hint">Click to choose…</div>
+        <input type="file" name="dragImage" accept="image/*" required />
+      </label>
+    </div>
+
+    <fieldset>
+      <legend>Settings</legend>
+      <div class="row">
+        <div>
+          <label for="imageDurationMs">Image duration (ms)</label>
+          <input id="imageDurationMs" type="number" name="imageDurationMs" value="1150" min="0" step="50" required />
+        </div>
+        <div>
+          <label for="videoDurationMs">Video duration (ms)</label>
+          <input id="videoDurationMs" type="number" name="videoDurationMs" value="3000" min="500" step="100" required />
+        </div>
+        <div>
+          <label for="aspect">Aspect ratio</label>
+          <select id="aspect" name="aspect">
+            <option value="9x16" selected>9:16 (vertical)</option>
+            <option value="16x9">16:9 (landscape)</option>
+            <option value="1x1">1:1 (square)</option>
+          </select>
+        </div>
+      </div>
+    </fieldset>
+
+    <button class="render" id="renderBtn" type="submit">Render video</button>
+  </form>
+
+  <div id="status"></div>
+</main>
+
+<script>
+  const uploads = document.querySelectorAll(".upload");
+  uploads.forEach((el) => {
+    const input = el.querySelector("input[type=file]");
+    input.addEventListener("change", () => {
+      const file = input.files && input.files[0];
+      if (file) {
+        el.classList.add("has-file");
+        el.querySelector(".hint").textContent = file.name;
+      } else {
+        el.classList.remove("has-file");
+        el.querySelector(".hint").textContent = "Click to choose…";
+      }
+    });
+  });
+
+  const form = document.getElementById("form");
+  const status = document.getElementById("status");
+  const btn = document.getElementById("renderBtn");
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    btn.disabled = true;
+    status.className = "status info";
+    status.textContent = "Uploading and rendering — this can take a minute or two…";
+    try {
+      const data = new FormData(form);
+      const res = await fetch("/api/render", { method: "POST", body: data });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || res.statusText);
+      status.className = "status success";
+      status.innerHTML =
+        '<div>Render complete.</div>' +
+        '<div class="result">' +
+        `<video src="${json.url}" controls autoplay muted playsinline></video>` +
+        `<a href="${json.url}" download>Download .mp4</a>` +
+        "</div>";
+    } catch (err) {
+      status.className = "status error";
+      status.textContent = "Render failed: " + (err && err.message ? err.message : String(err));
+    } finally {
+      btn.disabled = false;
+    }
+  });
+</script>
+</body>
+</html>
