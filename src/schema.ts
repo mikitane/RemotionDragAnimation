@@ -23,6 +23,15 @@ export const RootSchema = z.object({
     .number()
     .min(500)
     .describe("How long the video plays (after the drop) in ms"),
+  includeMadeFrom: z
+    .boolean()
+    .describe("Show the 'Made from / Still photos' caption overlay"),
+  includeMouseClickSfx: z
+    .boolean()
+    .describe("Play the mouse-click sound when the drag appears"),
+  includeDragCompleteSfx: z
+    .boolean()
+    .describe("Play the drag-complete sound at the drop moment"),
   dropOverlayAsset: z
     .string()
     .describe("Full-frame drop overlay PNG (in /public)"),
@@ -45,6 +54,9 @@ export const defaultRootPropsFor = (aspect: AspectRatio): RootProps => ({
   dragImage: "pairs/room-1-drag.png",
   imageDurationMs: 1150,
   videoDurationMs: 3000,
+  includeMadeFrom: true,
+  includeMouseClickSfx: true,
+  includeDragCompleteSfx: true,
   // Per-aspect (full-frame) overlays:
   dropOverlayAsset: `overlays/${aspect}/drop-overlay.png`,
   madeFromAsset: `overlays/${aspect}/made-from.png`,

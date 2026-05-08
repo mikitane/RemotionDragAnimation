@@ -31,6 +31,9 @@ export type PairProps = {
   dragImage: string;
   imageDurationMs: number;
   videoDurationMs: number;
+  includeMadeFrom: boolean;
+  includeMouseClickSfx: boolean;
+  includeDragCompleteSfx: boolean;
   dropOverlayAsset: string;
   madeFromAsset: string;
   cursorAsset: string;
@@ -53,6 +56,9 @@ export const Pair: React.FC<PairProps> = ({
   dragImage,
   imageDurationMs,
   videoDurationMs,
+  includeMadeFrom,
+  includeMouseClickSfx,
+  includeDragCompleteSfx,
   dropOverlayAsset,
   madeFromAsset,
   cursorAsset,
@@ -148,12 +154,16 @@ export const Pair: React.FC<PairProps> = ({
       </AbsoluteFill>
 
       {/* Sound effects — mouse-click when the drag appears, drag-complete at the drop. */}
-      <Sequence from={clickSfxStart}>
-        <Audio src={staticFile(SFX_MOUSE_CLICK)} />
-      </Sequence>
-      <Sequence from={dropSfxStart}>
-        <Audio src={staticFile(SFX_DRAG_COMPLETE)} />
-      </Sequence>
+      {includeMouseClickSfx && (
+        <Sequence from={clickSfxStart}>
+          <Audio src={staticFile(SFX_MOUSE_CLICK)} />
+        </Sequence>
+      )}
+      {includeDragCompleteSfx && (
+        <Sequence from={dropSfxStart}>
+          <Audio src={staticFile(SFX_DRAG_COMPLETE)} />
+        </Sequence>
+      )}
 
       {/* Video — Sequence delays it so playback starts at the drop moment. */}
       <Sequence from={videoStartFrame} durationInFrames={videoDurationFrames}>
@@ -168,12 +178,14 @@ export const Pair: React.FC<PairProps> = ({
 
       {/* "Made from / Still photos" caption — sits BELOW the drop overlay so the overlay
           dim covers it during the drag, then the made-from fades in as the overlay fades out. */}
-      <AbsoluteFill style={{ opacity: madeFromOpacity, pointerEvents: "none" }}>
-        <Img
-          src={resolveAsset(madeFromAsset)}
-          style={{ width: "100%", height: "100%", objectFit: "cover" }}
-        />
-      </AbsoluteFill>
+      {includeMadeFrom && (
+        <AbsoluteFill style={{ opacity: madeFromOpacity, pointerEvents: "none" }}>
+          <Img
+            src={resolveAsset(madeFromAsset)}
+            style={{ width: "100%", height: "100%", objectFit: "cover" }}
+          />
+        </AbsoluteFill>
+      )}
 
       {/* Drop overlay (full-frame asset). */}
       <AbsoluteFill style={{ opacity: overlayOpacity, pointerEvents: "none" }}>

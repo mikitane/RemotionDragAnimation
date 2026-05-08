@@ -80,6 +80,10 @@ app.post(
         : "9x16";
       const imageDurationMs = Math.max(0, Number(req.body.imageDurationMs) || 1150);
       const videoDurationMs = Math.max(500, Number(req.body.videoDurationMs) || 3000);
+      // Checkboxes arrive as the string "on" when checked, undefined when not.
+      const includeMadeFrom = req.body.includeMadeFrom !== undefined;
+      const includeMouseClickSfx = req.body.includeMouseClickSfx !== undefined;
+      const includeDragCompleteSfx = req.body.includeDragCompleteSfx !== undefined;
 
       const sessionDir = path.join(UPLOADS_DIR, id);
       await fs.mkdir(sessionDir, { recursive: true });
@@ -97,6 +101,9 @@ app.post(
         dragImage: `${baseUrl}/uploads/${id}/${dragImageName}`,
         imageDurationMs,
         videoDurationMs,
+        includeMadeFrom,
+        includeMouseClickSfx,
+        includeDragCompleteSfx,
         dropOverlayAsset: `overlays/${aspect}/drop-overlay.png`,
         madeFromAsset: `overlays/${aspect}/made-from.png`,
         cursorAsset: "assets/cursor.png",

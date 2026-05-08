@@ -76,6 +76,16 @@
   }
   input[type=number]:focus, select:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
 
+  .toggle {
+    display: flex; align-items: center; gap: 10px;
+    margin-top: 14px; padding: 10px 12px;
+    background: #0f1218; border: 1px solid var(--line); border-radius: 8px;
+    cursor: pointer; user-select: none;
+  }
+  .toggle input { width: 16px; height: 16px; accent-color: var(--accent); cursor: pointer; }
+  .toggle .toggle-text { font-size: 14px; }
+  .toggle .toggle-sub { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
+
   button.render {
     width: 100%; margin-top: 18px; padding: 14px 18px;
     background: var(--accent); color: #fff;
@@ -146,6 +156,27 @@
           </select>
         </div>
       </div>
+      <label class="toggle" for="includeMadeFrom">
+        <input id="includeMadeFrom" type="checkbox" name="includeMadeFrom" checked />
+        <span>
+          <span class="toggle-text">"Made from" caption</span>
+          <span class="toggle-sub">Show the "Made from / Still photos" overlay</span>
+        </span>
+      </label>
+      <label class="toggle" for="includeMouseClickSfx">
+        <input id="includeMouseClickSfx" type="checkbox" name="includeMouseClickSfx" checked />
+        <span>
+          <span class="toggle-text">Mouse-click sound</span>
+          <span class="toggle-sub">Plays when the drag appears</span>
+        </span>
+      </label>
+      <label class="toggle" for="includeDragCompleteSfx">
+        <input id="includeDragCompleteSfx" type="checkbox" name="includeDragCompleteSfx" checked />
+        <span>
+          <span class="toggle-text">Drag-complete sound</span>
+          <span class="toggle-sub">Plays at the drop moment</span>
+        </span>
+      </label>
     </fieldset>
 
     <button class="render" id="renderBtn" type="submit">Render video</button>
