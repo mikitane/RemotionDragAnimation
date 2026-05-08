@@ -74,7 +74,7 @@ export const Pair: React.FC<PairProps> = ({
   // For non-portrait formats (1:1 and 16:9) the drag elements look oversized,
   // so shrink them.
   const minSide = Math.min(width, height);
-  const dragScale = height > width ? 1 : 0.75;
+  const dragScale = height > width ? 0.9 : 0.75;
   const cardSize = minSide * 0.42 * dragScale;
   const cardRadius = cardSize * 0.1;
   const cursorSize = minSide * 0.17 * dragScale;
@@ -121,9 +121,10 @@ export const Pair: React.FC<PairProps> = ({
   const videoStartFrame = Math.round((T_drop / 1000) * fps);
   const videoDurationFrames = Math.round((videoDurationMs / 1000) * fps);
 
+  // Made-from starts fading in at the same moment the drag begins to fade out (T_drop).
   const madeFromOpacity = ip(
     ms,
-    [T_dropEnd, T_dropEnd + MADE_FROM_FADE_IN_MS],
+    [T_drop, T_drop + MADE_FROM_FADE_IN_MS],
     [0, 1],
   );
 
@@ -147,6 +148,15 @@ export const Pair: React.FC<PairProps> = ({
           />
         </AbsoluteFill>
       </Sequence>
+
+      {/* "Made from / Still photos" caption — sits BELOW the drop overlay so the overlay
+          dim covers it during the drag, then the made-from fades in as the overlay fades out. */}
+      <AbsoluteFill style={{ opacity: madeFromOpacity, pointerEvents: "none" }}>
+        <Img
+          src={resolveAsset(madeFromAsset)}
+          style={{ width: "100%", height: "100%", objectFit: "cover" }}
+        />
+      </AbsoluteFill>
 
       {/* Drop overlay (full-frame asset). */}
       <AbsoluteFill style={{ opacity: overlayOpacity, pointerEvents: "none" }}>
@@ -220,13 +230,6 @@ export const Pair: React.FC<PairProps> = ({
         </div>
       </AbsoluteFill>
 
-      {/* "Made from / Still photos" caption (full-frame asset) */}
-      <AbsoluteFill style={{ opacity: madeFromOpacity, pointerEvents: "none" }}>
-        <Img
-          src={resolveAsset(madeFromAsset)}
-          style={{ width: "100%", height: "100%", objectFit: "cover" }}
-        />
-      </AbsoluteFill>
     </AbsoluteFill>
   );
 };
